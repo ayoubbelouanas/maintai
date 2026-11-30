@@ -109,12 +109,16 @@ Réponse de `GET /stats` après vos essais :
 
 | Relevés envoyés | Commande | Sortie de `python -m maintai.drift` (variable, écart) | Code de sortie |
 |---|---|---|---|
-| normaux | `simulate --key ...` | 0 relevés reçus : il en faut au moins 30 pour juger.| 50 relevés envoyés à http://localhost:8000 : 10 alertes |
-| puis plus chauds | `simulate --key ... --hotter 15 --seed 2` | 0 relevés reçus : il en faut au moins 30 pour juger.| 50 relevés envoyés à http://localhost:8000 : 19 alertes|
+| normaux | `simulate --key ...` | temperature_c    écart  0.02 ok vibration_mm_s   écart  0.06 ok load_pct         écart  0.02 ok runtime_hours    écart  0.12 ok | Pas de dérive. |
+| puis plus chauds | `simulate --key ... --hotter 15 --seed 2` | temperature_c    écart  0.50 DÉRIVE vibration_mm_s   écart  0.04 ok load_pct         écart  0.03 ok runtime_hours    écart  0.13 ok | Dérive sur : temperature_c. Vérifiez les capteurs, puis réentraînez si besoin. |
 
 Le run de la pull request après le sprint 2 : lien, durée, résultat.
 
-…
+-> https://github.com/ayoubbelouanas/maintai/actions/runs/46415777370/job/141837971006 
+
+Durée : 1m 41s 
+
+Résultat : Tout les test passent
 
 ## 4. Sprint 3 : publier et déployer
 
