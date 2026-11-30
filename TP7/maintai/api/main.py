@@ -49,8 +49,19 @@ app.add_middleware(
 async def log_requests(request: Request, call_next):
     """Chaque requête : une ligne dans le journal et un passage dans les compteurs."""
     # TODO sprint 2 : mesurer la durée de call_next avec time.perf_counter(), en millisecondes,
-    #   l'ajouter aux compteurs (stats.record) et écrire la ligne « GET /health 200 0.7 ms » (logger.info)
+    #   l'ajouter aux compteurs (stats.record) et écrire la ligne « GET /health 200 0.7 ms » (logger.info) et l'enregistrer dans un jsonl
+    debut = time.perf_counter()
     response = await call_next(request)
+    duree_ms = (time.perf_counter() - debut) * 1000
+
+    stats.record(response.status_code, duree_ms)
+    logger.info(
+        "%s %s %d %.1f ms",
+        request.method,
+        request.url.path,
+        response.status_code,
+        duree_ms,
+    )
     return response
 
 
@@ -76,9 +87,10 @@ def predict(reading: SensorReading) -> PredictionOut:
             status_code=503,
             detail="Modèle non chargé : lancez python -m maintai.train puis redémarrez l'API",
         )
-    result = predictor.predict(reading.model_dump())
     # TODO sprint 2 : écrire le relevé et le résultat dans le journal (log_prediction, settings.predictions_log)
+    donnees = reading.model_dump()
+    result = predictor.predict(donnees)
+    log_prediction(get_settings().predictions_log, donnees, result)
     return PredictionOut(**result)
-
 
 app.include_router(router)

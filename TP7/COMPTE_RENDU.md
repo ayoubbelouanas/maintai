@@ -11,12 +11,12 @@
 
 Où se trouve votre fichier `ci.yml` dans le dépôt (chemin complet depuis la racine) ?
 
-…
+-> Dans le dossier .github
 
 Dernière ligne de `python -m pytest` après la mise en place :
 
 ```
-(collez ici)
+8 failed, 42 passed, 4 warnings in 31.94s
 ```
 
 ## 2. Sprint 1 : le fichier ci.yml
@@ -24,45 +24,93 @@ Dernière ligne de `python -m pytest` après la mise en place :
 Votre fichier `ci.yml` (les deux jobs) :
 
 ```yaml
-(collez ici)
+test:
+    runs-on: ubuntu-latest             # une machine Linux neuve, prêtée par GitHub
+    steps:
+      - uses: actions/checkout@v5      # 1. récupérer le code du commit
+      - uses: actions/setup-python@v6  # 2. installer Python, comme sur nos PC
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: TP7/requirements.txt
+      # TODO sprint 1 : une ligne « - run: ... » par commande, dans cet ordre
+      - run: pip install -r requirements.txt
+      - run: pip install -e .
+      - run: ruff check maintai tests ui
+      - run: python -m maintai.dataset
+      - run: python -m maintai.train
+      - run: python -m pytest
+      
+      - uses: actions/upload-artifact@v6       # 7. le modèle produit, téléchargeable depuis la page du run
+        with:
+          name: maintai-modele
+          path: |
+            TP7/models/
+            TP7/data/sensors.csv
+
+
+image:
+    # TODO sprint 1 : ce job ne doit démarrer que si le job test est vert (needs)
+    needs: test
+    runs-on: ubuntu-latest
+    # TODO sprint 1 : permissions : lire le code (contents), écrire les paquets (packages)
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t maintai:ci .
+      - name: Publier l'image (tags v* seulement)
+        # TODO sprint 1 : seulement pour un tag v* (condition if: sur github.ref)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/maintai:${GITHUB_REF_NAME}
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag maintai:ci "$IMAGE"
+          docker push "$IMAGE"
+          echo "Image publiée : $IMAGE"
 ```
 
 Le premier run de la pull request :
 
 | Question | Réponse |
 |---|---|
-| lien du run (onglet Actions) | |
-| durée | |
-| étape en échec | |
-| étapes et job « skipped » | |
-| tests en échec (journal de l'étape rouge) | |
+| lien du run (onglet Actions) | https://github.com/ayoubbelouanas/maintai/actions/runs/46403295246/job/141795027933#step:9:161 |
+| durée | 1m29s |
+| étape en échec | Run python -m pytest |
+| étapes et job « skipped » | Run actions/upload-artifact@v6 Post Run actions/setup-python@v6|
+| tests en échec (journal de l'étape rouge) | test_monitoring.py |
 
 **Piège.** Avec `ci.yml` resté dans `TP/TP7/.github/workflows/`, que montre l'onglet Actions ? Pourquoi ?
 
-…
+-> Aucun nouveau run du workflow n’apparaît dans l’onglet Actions. GitHub ne recherche les workflows que dans .github/workflows/ à la racine du dépôt ; placé dans TP/TP7/.github/workflows/, ci.yml est ignoré.
 
 Pourquoi ne faut-il pas fusionner une pull request rouge ?
 
-…
+-> Une pull request rouge signifie qu’au moins une vérification automatique a échoué. La fusionner intégrerait donc dans main un changement qui n’a pas passé les contrôles, avec un risque de casser l’application ou la livraison ; il faut corriger l’échec et attendre que la CI soit verte avant de fusionner.
 
 ## 3. Sprint 2 : surveiller
 
 Trois lignes de `docker compose logs api` :
 
 ```
-(collez ici)
+(.venv) (base) sm@MacBookPro TP7 % docker compose logs api
+api-1  | INFO:     Started server process [1]
+api-1  | INFO:     Waiting for application startup.
+api-1  | INFO:     Application startup complete.
+api-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
 ```
 
 Réponse de `GET /stats` après vos essais :
 
 ```
-(collez ici)
+{"requests":0,"errors":0,"mean_latency_ms":0.0,"by_status":{}}
 ```
 
 | Relevés envoyés | Commande | Sortie de `python -m maintai.drift` (variable, écart) | Code de sortie |
 |---|---|---|---|
-| normaux | `simulate --key ...` | | |
-| puis plus chauds | `simulate --key ... --hotter 15 --seed 2` | | |
+| normaux | `simulate --key ...` | 0 relevés reçus : il en faut au moins 30 pour juger.| 50 relevés envoyés à http://localhost:8000 : 10 alertes |
+| puis plus chauds | `simulate --key ... --hotter 15 --seed 2` | 0 relevés reçus : il en faut au moins 30 pour juger.| 50 relevés envoyés à http://localhost:8000 : 19 alertes|
 
 Le run de la pull request après le sprint 2 : lien, durée, résultat.
 

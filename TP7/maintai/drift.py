@@ -23,7 +23,13 @@ MIN_ROWS = 30    # en dessous, la moyenne des relevés reçus n'est pas fiable
 def mean_shift(reference: pd.Series, current: pd.Series) -> float:
     """Écart entre les deux moyennes, en écarts-types de la référence (0 = identiques)."""
     # TODO sprint 2 : |moyenne(current) - moyenne(reference)| / écart-type(reference)
-    return 0.0
+    ecart_type = reference.std()
+    difference = abs(current.mean() - reference.mean())
+
+    if ecart_type == 0:
+        return 0.0 if difference == 0 else float("inf")
+
+    return float(difference / ecart_type)
 
 
 def drift_report(reference: pd.DataFrame, current: pd.DataFrame, limit: float = LIMIT) -> dict:
