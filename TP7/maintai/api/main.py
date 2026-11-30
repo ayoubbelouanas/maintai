@@ -2,7 +2,7 @@
 
 Lancement : uvicorn maintai.api.main:app --reload
 """
-import time  # noqa: F401  (sprint 2)
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
@@ -12,7 +12,7 @@ from maintai import __version__
 from maintai.api.schemas import HealthOut, PredictionOut, SensorReading
 from maintai.api.security import require_api_key
 from maintai.config import get_settings
-from maintai.monitoring import RequestStats, log_prediction, logger  # noqa: F401  (sprint 2)
+from maintai.monitoring import RequestStats, log_prediction, logger
 from maintai.predict import Predictor
 
 state: dict = {}
