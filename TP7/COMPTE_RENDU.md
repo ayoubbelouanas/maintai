@@ -125,30 +125,37 @@ Résultat : Tout les test passent
 Le nom complet de l'image publiée (dernière ligne de l'étape « Publier l'image ») :
 
 ```
-ghcr.io/…/maintai:…
+ghcr.io/ayoubbelouanas/maintai:v0.5.0
 ```
 
 Sur le PC de déploiement (prénom du membre : …), sortie de `docker compose ps` :
 
 ```
-(collez ici)
+NAME           IMAGE                                   COMMAND                  SERVICE   CREATED              STATUS              PORTS
+deploy-api-1   ghcr.io/ayoubbelouanas/maintai:v0.5.0   "uvicorn maintai.api…"   api       About a minute ago   Up About a minute   0.0.0.0:8000->8000/tcp
+deploy-ui-1    ghcr.io/ayoubbelouanas/maintai:v0.5.0   "python -m streamlit…"   ui        About a minute ago   Up About a minute   8000/tcp, 0.0.0.0:8501->8501/tcp
 ```
 
 | Essai, depuis un **autre** PC | Adresse utilisée | Réponse |
 |---|---|---|
-| `GET /health` | `http://<IP>:8000/health` | |
-| l'interface Streamlit | `http://<IP>:8501` | |
-| `simulate --url ... --hotter 15` | | |
+| `GET /health` | `http://192.168.1.2:8000/health` | {"status":"ok","model_loaded":true} |
+| l'interface Streamlit | `http://192.168.1.2:8501` | Interface Graphique |
+| `simulate --url ... --hotter 15` | `http://192.168.1.2:8000` | 50 relevés envoyés à http://192.168.1.2:8000 : 16 alertes |
 
 Sortie de `docker compose exec api python -m maintai.drift` sur le PC de déploiement :
 
 ```
-(collez ici)
+50 relevés reçus, comparés à 5000 relevés d'entraînement
+  temperature_c    écart  1.48   DÉRIVE
+  vibration_mm_s   écart  0.06   ok
+  load_pct         écart  0.02   ok
+  runtime_hours    écart  0.12   ok
+Dérive sur : temperature_c. Vérifiez les capteurs, puis réentraînez si besoin.
 ```
 
 Pourquoi l'écart de `temperature_c` est-il plus grand ici qu'au sprint 2, pour des relevés aussi chauds ?
 
-…
+-> Au déploiement, les 50 relevés du journal sont tous plus chauds que les données d’entraînement : l’écart mesuré pour temperature_c est donc de 1,48 écart-type. Au sprint 2, les relevés chauds étaient mélangés à des relevés normaux précédemment envoyés, ce qui réduisait l’écart moyen observé.
 
 Mise à jour puis retour arrière :
 
